@@ -45,6 +45,11 @@ class SettingController extends Controller
             $settings = [];
         }
 
+        // Si no existe la clave sistema_habilitado, por defecto se encuentra habilitado ('1')
+        if (!isset($settings['sistema_habilitado'])) {
+            $settings['sistema_habilitado'] = '1';
+        }
+
         // Determinar si el usuario autenticado tiene permisos de Administrador
         $isAdmin = false;
         try {
@@ -120,9 +125,12 @@ class SettingController extends Controller
             $data = $request->all();
             
             foreach ($data as $key => $value) {
+                if (is_bool($value)) {
+                    $value = $value ? '1' : '0';
+                }
                 Setting::updateOrCreate(
                     ['key' => $key],
-                    ['value' => $value]
+                    ['value' => (string)$value]
                 );
             }
 

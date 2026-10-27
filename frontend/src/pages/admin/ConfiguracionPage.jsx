@@ -4,6 +4,8 @@ import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline';
 import ErrorOutlineIcon from '@mui/icons-material/ErrorOutline';
 import HelpOutlineIcon from '@mui/icons-material/HelpOutline';
 import WarningAmberIcon from '@mui/icons-material/WarningAmber';
+import AdminPanelSettingsOutlinedIcon from '@mui/icons-material/AdminPanelSettingsOutlined';
+import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 
 function Dialog({ open, type = 'confirm', title, message, onConfirm, onCancel, confirmLabel = 'Confirmar', cancelLabel = 'Cancelar' }) {
   if (!open) return null;
@@ -55,8 +57,9 @@ function Dialog({ open, type = 'confirm', title, message, onConfirm, onCancel, c
 }
 
 export default function ConfiguracionPage() {
-  const [activeTab, setActiveTab] = useState('impresion');
+  const [activeTab, setActiveTab] = useState('acceso');
   const [settings, setSettings] = useState({
+    sistema_habilitado: '1',
     print_date_type: 'actual', // actual, fija, ninguna
     print_fixed_date: '',
     mail_host: 'smtp.office365.com',
@@ -87,6 +90,7 @@ export default function ConfiguracionPage() {
         setSettings(prev => ({
           ...prev,
           ...res.data.data,
+          sistema_habilitado: res.data.data.sistema_habilitado !== undefined ? String(res.data.data.sistema_habilitado) : '1',
           mail_host: res.data.data.mail_host || prev.mail_host,
           mail_port: res.data.data.mail_port || prev.mail_port,
           mail_username: res.data.data.mail_username || prev.mail_username,
@@ -99,6 +103,55 @@ export default function ConfiguracionPage() {
     } catch (e) {
       console.error(e);
       showDialog({ type: 'error', title: 'Error', message: 'Error al cargar la configuración.', onConfirm: closeDialog });
+    }
+  };
+
+  const isSystemEnabled = settings.sistema_habilitado !== '0' && settings.sistema_habilitado !== false && settings.sistema_habilitado !== 0;
+
+  const persistSystemStatus = async (newVal) => {
+    setLoading(true);
+    try {
+      setSettings(prev => ({ ...prev, sistema_habilitado: newVal }));
+      await axios.post('/settings', { sistema_habilitado: newVal });
+      showDialog({
+        type: 'success',
+        title: 'Estado Actualizado',
+        message: newVal === '1'
+          ? 'El sistema ha sido habilitado en la base de datos con éxito para todos los usuarios.'
+          : 'El sistema ha sido deshabilitado en la base de datos. El acceso está restringido únicamente a usuarios con rol Administrador.',
+        onConfirm: closeDialog
+      });
+    } catch (e) {
+      console.error(e);
+      // Revertir estado si falló
+      setSettings(prev => ({ ...prev, sistema_habilitado: newVal === '1' ? '0' : '1' }));
+      showDialog({
+        type: 'error',
+        title: 'Error',
+        message: 'No fue posible guardar el estado del sistema en la base de datos.',
+        onConfirm: closeDialog
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleToggleSystemEnabled = () => {
+    if (isSystemEnabled) {
+      showDialog({
+        type: 'warning',
+        title: '¿Deshabilitar acceso al sistema?',
+        message: 'Al apagar este switch, únicamente los usuarios con rol de Administrador podrán acceder. El resto de usuarios verán un aviso estilizado indicando que el sistema no está disponible. ¿Deseas continuar?',
+        confirmLabel: 'Sí, deshabilitar',
+        cancelLabel: 'Cancelar',
+        onConfirm: () => {
+          closeDialog();
+          persistSystemStatus('0');
+        },
+        onCancel: closeDialog
+      });
+    } else {
+      persistSystemStatus('1');
     }
   };
 
@@ -153,13 +206,28 @@ export default function ConfiguracionPage() {
           <p>Ajustes generales, impresión y correo electrónico.</p>
         </div>
         <div>
-          <button className="btn primary" onClick={handleSave} disabled={loading}>
-            {loading ? 'Guardando...' : 'Guardar Cambios'}
-          </button>
+          {activeTab !== 'acceso' && (
+            <button className="btn primary" onClick={handleSave} disabled={loading}>
+              {loading ? 'Guardando...' : 'Guardar Cambios'}
+            </button>
+          )}
         </div>
       </div>
 
       <div className="tabs" style={{ display: 'flex', gap: '20px', borderBottom: '1px solid #cbd5e1', marginBottom: '20px' }}>
+        <button 
+          onClick={() => setActiveTab('acceso')}
+          style={{ 
+            background: 'none', border: 'none', padding: '10px 15px', cursor: 'pointer',
+            fontSize: '1rem', fontWeight: activeTab === 'acceso' ? 'bold' : 'normal',
+            borderBottom: activeTab === 'acceso' ? '3px solid #1F4E79' : '3px solid transparent',
+            color: activeTab === 'acceso' ? '#1F4E79' : '#64748b',
+            display: 'inline-flex', alignItems: 'center', gap: '8px'
+          }}
+        >
+          <AdminPanelSettingsOutlinedIcon sx={{ fontSize: 20 }} />
+          Acceso al sistema
+        </button>
         <button 
           onClick={() => setActiveTab('impresion')}
           style={{ 
@@ -185,6 +253,143 @@ export default function ConfiguracionPage() {
       </div>
 
       <div className="card" style={{ padding: '24px' }}>
+        {activeTab === 'acceso' && (
+          <div style={{ maxWidth: '680px' }}>
+            <fieldset style={{ border: '1px solid #e2e8f0', borderRadius: '12px', padding: '24px', background: '#ffffff', boxShadow: '0 2px 8px rgba(0,0,0,0.02)' }}>
+              <legend style={{ fontWeight: 'bold', color: '#1F4E79', padding: '0 10px', fontSize: '1.05rem', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <AdminPanelSettingsOutlinedIcon sx={{ fontSize: 22, color: '#1F4E79' }} />
+                Acceso al Sistema
+              </legend>
+              <p style={{ fontSize: '0.92rem', color: '#64748b', marginBottom: '22px', lineHeight: 1.5 }}>
+                Define la disponibilidad global de la plataforma para los usuarios del Tribunal Electoral. Puedes restringir el acceso temporalmente para realizar tareas de mantenimiento, actualizaciones o revisiones institucionales.
+              </p>
+
+              {/* Card interactiva con el switch */}
+              <div style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                padding: '20px',
+                borderRadius: '12px',
+                background: isSystemEnabled ? '#f0fdf4' : '#fff1f2',
+                border: `1.5px solid ${isSystemEnabled ? '#bbf7d0' : '#fecdd3'}`,
+                transition: 'all 0.25s ease',
+                marginBottom: '20px',
+                gap: '16px'
+              }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+                  <div style={{
+                    width: '48px',
+                    height: '48px',
+                    borderRadius: '12px',
+                    background: isSystemEnabled ? '#dcfce7' : '#fee2e2',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    color: isSystemEnabled ? '#15803d' : '#b91c1c',
+                    flexShrink: 0
+                  }}>
+                    {isSystemEnabled ? (
+                      <CheckCircleOutlineIcon sx={{ fontSize: 30 }} />
+                    ) : (
+                      <LockOutlinedIcon sx={{ fontSize: 30 }} />
+                    )}
+                  </div>
+                  <div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '4px', flexWrap: 'wrap' }}>
+                      <span style={{ fontSize: '1.12rem', fontWeight: 700, color: '#17324d' }}>
+                        Sistema Habilitado
+                      </span>
+                      <span style={{
+                        padding: '3px 10px',
+                        borderRadius: '20px',
+                        fontSize: '0.75rem',
+                        fontWeight: 700,
+                        letterSpacing: 0.3,
+                        textTransform: 'uppercase',
+                        background: isSystemEnabled ? '#16a34a' : '#e11d48',
+                        color: '#ffffff'
+                      }}>
+                        {isSystemEnabled ? 'Activo' : 'Apagado'}
+                      </span>
+                      {loading && (
+                        <span style={{ fontSize: '0.8rem', color: '#64748b', fontStyle: 'italic' }}>
+                          Guardando en BD...
+                        </span>
+                      )}
+                    </div>
+                    <span style={{ fontSize: '0.88rem', color: isSystemEnabled ? '#166534' : '#9f1239', fontWeight: 500, lineHeight: 1.4, display: 'block' }}>
+                      {isSystemEnabled
+                        ? 'El sistema puede ser utilizado por todos los usuarios autorizados.'
+                        : 'Solo el usuario con rol Administrador puede entrar.'}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Control Switch */}
+                <label style={{ position: 'relative', display: 'inline-block', width: '62px', height: '34px', cursor: 'pointer', flexShrink: 0 }}>
+                  <input
+                    type="checkbox"
+                    checked={isSystemEnabled}
+                    onChange={handleToggleSystemEnabled}
+                    style={{ opacity: 0, width: 0, height: 0 }}
+                  />
+                  <span style={{
+                    position: 'absolute', cursor: 'pointer', top: 0, left: 0, right: 0, bottom: 0,
+                    backgroundColor: isSystemEnabled ? '#10b981' : '#cbd5e1',
+                    borderRadius: '34px',
+                    transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                    boxShadow: isSystemEnabled ? '0 0 14px rgba(16, 185, 129, 0.45)' : 'none'
+                  }}>
+                    <span style={{
+                      position: 'absolute', content: '""', height: '26px', width: '26px',
+                      left: isSystemEnabled ? '32px' : '4px', bottom: '4px',
+                      backgroundColor: 'white', borderRadius: '50%',
+                      transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+                      boxShadow: '0 2px 5px rgba(0,0,0,0.25)'
+                    }} />
+                  </span>
+                </label>
+              </div>
+
+              {/* Panel de estado y descripción detallada */}
+              <div style={{
+                padding: '16px 18px',
+                borderRadius: '8px',
+                background: '#f8fafc',
+                border: '1px solid #e2e8f0',
+                fontSize: '0.88rem',
+                color: '#475569',
+                lineHeight: 1.5,
+                marginBottom: '20px'
+              }}>
+                {isSystemEnabled ? (
+                  <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
+                    <span style={{ fontSize: '1.25rem', lineHeight: 1 }}>🟢</span>
+                    <div>
+                      <strong style={{ color: '#1e293b' }}>Modo Normal (Acceso Abierto):</strong>
+                      <p style={{ margin: '4px 0 0', color: '#64748b' }}>
+                        Todos los usuarios autorizados (Capturistas, Validadores y Administradores) pueden ingresar con sus credenciales y trabajar en sus respectivos módulos con total normalidad.
+                      </p>
+                    </div>
+                  </div>
+                ) : (
+                  <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
+                    <span style={{ fontSize: '1.25rem', lineHeight: 1 }}>🔒</span>
+                    <div>
+                      <strong style={{ color: '#991b1b' }}>Modo Restringido (Mantenimiento):</strong>
+                      <p style={{ margin: '4px 0 0', color: '#7f1d1d' }}>
+                        Únicamente los usuarios con rol de <strong>Administrador</strong> tienen permitido el acceso al sistema. Los demás usuarios que intenten ingresar verán un aviso estilizado indicando que el sistema no se encuentra disponible.
+                      </p>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+
+            </fieldset>
+          </div>
+        )}
         {activeTab === 'impresion' && (
           <div style={{ maxWidth: '600px' }}>
             <fieldset style={{ border: '1px solid #e2e8f0', borderRadius: '8px', padding: '20px' }}>

@@ -26,6 +26,12 @@ axiosInstance.interceptors.response.use(
         window.location.href = '/login';
       }
     }
+    if (error.response && error.response.status === 403 && error.response.data?.codigo === 'SISTEMA_NO_DISPONIBLE') {
+      window.localStorage.removeItem('poa-token');
+      if (window.location.pathname !== '/login') {
+        window.location.href = '/login?motivo=sistema_deshabilitado';
+      }
+    }
     return Promise.reject(error);
   }
 );

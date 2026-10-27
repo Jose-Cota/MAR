@@ -36,7 +36,7 @@ Route::get('/health', function () {
 Route::post('/login', [AuthController::class, 'login'])->name('login');
 Route::get('/settings', [\App\Http\Controllers\Api\SettingController::class, 'index']);
 
-Route::middleware('auth:sanctum')->group(function () {
+Route::middleware(['auth:sanctum', \App\Http\Middleware\CheckSystemAvailability::class])->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
 
     Route::get('/user', function (Request $request) {

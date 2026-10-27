@@ -60,8 +60,44 @@ class AuthController extends Controller
         $userArray['roles'] = $user->roles->pluck('name')->toArray();
         $userArray['permissions'] = $user->getAllPermissions()->pluck('name');
 
+        // Determinar si el usuario cuenta con rol de Administrador o Super Administrador
+        $isAdmin = false;
+        if (method_exists($user, 'hasRole') && ($user->hasRole('Administrador') || $user->hasRole('Super Administrador'))) {
+            $isAdmin = true;
+        }
+        if (!$isAdmin && in_array($userArray['role'], ['Administrador', 'Super Administrador'])) {
+            $isAdmin = true;
+        }
+        if (!$isAdmin && !empty($userArray['roles'])) {
+            foreach ($userArray['roles'] as $rName) {
+                if (in_array($rName, ['Administrador', 'Super Administrador'])) {
+                    $isAdmin = true;
+                    break;
+                }
+            }
+        }
+        if (!$isAdmin && isset($user->nivel) && (int)$user->nivel >= 3) {
+            $isAdmin = true;
+        }
+
+        // Validar si el sistema se encuentra habilitado
+        $sistemaHabilitado = \App\Models\Setting::where('key', 'sistema_habilitado')->value('value');
+        $isSystemDisabled = ($sistemaHabilitado === '0' || $sistemaHabilitado === 'false');
+
+        if ($isSystemDisabled && !$isAdmin) {
+            \Illuminate\Support\Facades\Log::warning("Login bloqueado para {$credentials['email']} (Sistema Deshabilitado)");
+            return response()->json([
+                'success' => false,
+                'codigo' => 'SISTEMA_NO_DISPONIBLE',
+                'message' => 'El sistema se encuentra temporalmente deshabilitado. En este momento el acceso está permitido únicamente para usuarios con rol de Administrador.',
+                'errors' => [
+                    'email' => ['El sistema se encuentra temporalmente fuera de servicio. Solo usuarios con rol Administrador pueden ingresar.'],
+                ],
+            ], 403);
+        }
+
         // Check for active stages globally
-        if ($userArray['role'] !== 'Administrador') {
+        if (!$isAdmin) {
             $activeStages = \Illuminate\Support\Facades\DB::connection('poa_prod')
                 ->table('operaciones_ejercicios')
                 ->where('habilitado', 'si')
