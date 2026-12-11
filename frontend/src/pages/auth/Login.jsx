@@ -198,7 +198,7 @@ export default function Login() {
               </Button>
 
               <Typography variant="caption" sx={{ display: 'block', textAlign: 'center', color: 'text.secondary' }}>
-                Versión 1.2 · 11 dic 2026 · 16:24 hrs
+                Versión 1.2 · 11 dic 2026 · 16:28 hrs
               </Typography>
             </Stack>
           </Box>

@@ -155,7 +155,7 @@ export default function NavbarVertical() {
       </Snackbar>
       <div className="side-footer">
         Sistema de Administracion de Riesgos - TECDMX 2026<br />
-        <small>Versión 1.2 · 11 dic 2026 · 16:24 hrs</small>
+        <small>Versión 1.2 · 11 dic 2026 · 16:28 hrs</small>
       </div>
     </div>
   );

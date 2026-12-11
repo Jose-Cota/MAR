@@ -75,9 +75,12 @@ export default function SeguimientoPage() {
   useEffect(() => {
     if (!areaId || !ejercicio) return;
     setLoading(true);
-    axios.get(`/riesgos?ejercicio_id=${ejercicio}&area_id=${areaId}`)
-      .then(res => {
-        const data = res.data.data || res.data;
+    Promise.all([
+      axios.get(`/riesgos?ejercicio_id=${ejercicio}&area_id=${areaId}`),
+      axios.get(`/configuracion-trimestres/${areaId}/${ejercicio}`),
+    ])
+      .then(([resRiesgos, resConfig]) => {
+        const data = resRiesgos.data.data || resRiesgos.data;
         setRiesgos(data);
         const seg = {};
         const eval_ = {};
@@ -95,8 +98,18 @@ export default function SeguimientoPage() {
         });
         setSeguimientos(seg);
         setEvaluaciones(eval_);
+        const isTrue = (val) => val === 1 || val === true || val === '1';
+        setTrimestresConfig({
+          t1_abierto: isTrue(resConfig.data?.t1_abierto),
+          t2_abierto: isTrue(resConfig.data?.t2_abierto),
+          t3_abierto: isTrue(resConfig.data?.t3_abierto),
+          t4_abierto: isTrue(resConfig.data?.t4_abierto),
+        });
       })
-      .catch(() => setRiesgos([]))
+      .catch(() => {
+        setRiesgos([]);
+        setTrimestresConfig({ t1_abierto: false, t2_abierto: false, t3_abierto: false, t4_abierto: false });
+      })
       .finally(() => setLoading(false));
   }, [areaId, ejercicio]);
 
