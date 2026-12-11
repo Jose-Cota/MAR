@@ -91,12 +91,12 @@ export default function NavbarVertical() {
         <NavLink to="/mapmar" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
           <Iconify icon="ph:grid-four" sx={{ width: 22, height: 22 }} /> <span>MAPA y MAR</span>
         </NavLink>
+        <hr style={{ border: 'none', borderTop: '1px solid rgba(255,255,255,0.15)', margin: '8px 4px' }} />
+        <NavLink to="/seguimiento" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
+          <Iconify icon="ph:arrow-up-right" sx={{ width: 22, height: 22 }} /> <span>Seguimiento</span>
+        </NavLink>
         {isAdminOrSuperAdmin && (
           <>
-            <hr style={{ border: 'none', borderTop: '1px solid rgba(255,255,255,0.15)', margin: '8px 4px' }} />
-            <NavLink to="/seguimiento" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
-              <Iconify icon="ph:arrow-up-right" sx={{ width: 22, height: 22 }} /> <span>Seguimiento</span>
-            </NavLink>
             <NavLink to="/admin/configuracion" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
               <Iconify icon="ph:gear" sx={{ width: 22, height: 22 }} /> <span>Configuración</span>
             </NavLink>
@@ -155,7 +155,7 @@ export default function NavbarVertical() {
       </Snackbar>
       <div className="side-footer">
         Sistema de Administracion de Riesgos - TECDMX 2026<br />
-        <small>Versión 1.2 · 27 oct 2026 · 13:14 hrs</small>
+        <small>Versión 1.2 · 11 dic 2026 · 14:50 hrs</small>
       </div>
     </div>
   );

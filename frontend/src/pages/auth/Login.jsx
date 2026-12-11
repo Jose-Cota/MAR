@@ -112,7 +112,7 @@ export default function Login() {
           <Box sx={{ textAlign: 'center', mb: 2 }}>
             <Logo disabledLink sx={{ width: 90, mx: 'auto', mb: 1.5 }} />
             <Typography sx={{ color: 'text.secondary', mb: 1, fontSize: '1.15rem', fontWeight: 600 }}>
-              Matriz de Administración de Riesgos 2027
+              Matriz de Administración de Riesgos
             </Typography>
             <Typography variant="body2" sx={{ color: 'text.secondary' }}>
               Tribunal Electoral de la Ciudad de México
@@ -198,7 +198,7 @@ export default function Login() {
               </Button>
 
               <Typography variant="caption" sx={{ display: 'block', textAlign: 'center', color: 'text.secondary' }}>
-                Versión 1.2 · 27 oct 2026 · 13:14 hrs
+                Versión 1.2 · 11 dic 2026 · 14:50 hrs
               </Typography>
             </Stack>
           </Box>
