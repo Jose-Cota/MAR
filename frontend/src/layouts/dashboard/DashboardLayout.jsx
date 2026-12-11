@@ -6,10 +6,12 @@ import useGlobalStore from '../../stores/useGlobalStore';
 
 export default function DashboardLayout() {
   const fetchEtapasActivas = useGlobalStore((state) => state.fetchEtapasActivas);
+  const fetchSettings = useGlobalStore((state) => state.fetchSettings);
 
   useEffect(() => {
     fetchEtapasActivas();
-  }, [fetchEtapasActivas]);
+    fetchSettings();
+  }, [fetchEtapasActivas, fetchSettings]);
 
   return (
     <>

@@ -23,10 +23,6 @@ class CheckSystemAvailability
         }
 
         try {
-            if (!Schema::hasTable('settings')) {
-                return $next($request);
-            }
-
             $sistemaHabilitado = Setting::where('key', 'sistema_habilitado')->value('value');
             $isSystemDisabled = ($sistemaHabilitado === '0' || $sistemaHabilitado === 'false');
 

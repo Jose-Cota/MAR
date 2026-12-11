@@ -19,8 +19,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        \Illuminate\Support\Facades\DB::listen(function ($query) {
-            \Log::info('SQL: ' . $query->sql, ['bindings' => $query->bindings]);
-        });
+        if (filter_var(env('DB_LOG_QUERIES', false), FILTER_VALIDATE_BOOLEAN)) {
+            \Illuminate\Support\Facades\DB::listen(function ($query) {
+                \Log::info('SQL: ' . $query->sql, ['bindings' => $query->bindings]);
+            });
+        }
     }
 }

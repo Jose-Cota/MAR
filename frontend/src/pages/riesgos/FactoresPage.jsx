@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react';
 import axios from '../../utils/axios';
 import useGlobalStore from '../../stores/useGlobalStore';
 import useAuth from '../../hooks/useAuth';
+import useEtapaActiva from '../../hooks/useEtapaActiva';
+import EtapaReadOnlyBanner from '../../components/EtapaReadOnlyBanner';
 import { Edit, Save, Close } from '@mui/icons-material';
 import { IconButton, Tooltip } from '@mui/material';
 
@@ -17,6 +19,7 @@ export default function FactoresPage() {
   
   const ejercicio = useGlobalStore((s) => s.ejercicio);
   const { hasRole } = useAuth();
+  const { sistemaHabilitado, elaboracionSoloLectura } = useEtapaActiva();
   
   const isSuperAdmin = hasRole('Super Administrador') || hasRole('superadmin') || hasRole('Admin');
 
@@ -72,6 +75,16 @@ export default function FactoresPage() {
         </div>
       </div>
 
+      {elaboracionSoloLectura && (
+        <EtapaReadOnlyBanner
+          mensaje={
+            !sistemaHabilitado
+              ? 'Modo solo lectura: el sistema está deshabilitado.'
+              : 'Modo solo lectura: la etapa activa del sistema es Seguimiento. Los módulos de elaboración no permiten cambios.'
+          }
+        />
+      )}
+
       <section className="panel" style={{ padding: '20px', marginBottom: '20px' }}>
         <div className="form-grid" style={{ gridTemplateColumns: '1fr 2fr', gap: '20px' }}>
           <div>
@@ -118,10 +131,12 @@ export default function FactoresPage() {
                     </td>
                     <td style={{ paddingTop: '15px' }}>
                       <div style={{ display: 'flex', justifyContent: 'center' }}>
-                        <Tooltip title="Editar">
-                          <IconButton size="small" color="primary" onClick={() => { setEditingId(r.id); setEditFactorText(r.factores_internos || ''); }}>
-                            <Edit fontSize="small" />
-                          </IconButton>
+                        <Tooltip title={elaboracionSoloLectura ? 'Solo lectura' : 'Editar'}>
+                          <span>
+                            <IconButton size="small" color="primary" disabled={elaboracionSoloLectura} onClick={() => { setEditingId(r.id); setEditFactorText(r.factores_internos || ''); }}>
+                              <Edit fontSize="small" />
+                            </IconButton>
+                          </span>
                         </Tooltip>
                       </div>
                     </td>

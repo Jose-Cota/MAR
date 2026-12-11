@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react';
 import axios from '../../utils/axios';
 import useGlobalStore from '../../stores/useGlobalStore';
 import useAuth from '../../hooks/useAuth';
+import useEtapaActiva from '../../hooks/useEtapaActiva';
+import EtapaReadOnlyBanner from '../../components/EtapaReadOnlyBanner';
 import { Edit, Save, Close } from '@mui/icons-material';
 import { IconButton, Tooltip, Chip, Button, TextField, Alert, Snackbar, Dialog, DialogTitle, DialogContent, DialogActions } from '@mui/material';
 
@@ -23,6 +25,7 @@ export default function ControlesPage() {
   const [saving, setSaving] = useState(false);
   const [notification, setNotification] = useState({ open: false, message: '', severity: 'success' });
   const { hasRole } = useAuth();
+  const { sistemaHabilitado, elaboracionSoloLectura } = useEtapaActiva();
   const isSuperAdmin = hasRole('Super Administrador') || hasRole('superadmin') || hasRole('Admin');
   const allowedAreaIds = areas.map(a => String(a.unidad_responsable_gasto_id || a.id_unidad || a.id));
   const filtrados = riesgos.filter(r => {
@@ -198,6 +201,16 @@ export default function ControlesPage() {
         </div>
       </div>
 
+      {elaboracionSoloLectura && (
+        <EtapaReadOnlyBanner
+          mensaje={
+            !sistemaHabilitado
+              ? 'Modo solo lectura: el sistema está deshabilitado.'
+              : 'Modo solo lectura: la etapa activa del sistema es Seguimiento. Los módulos de elaboración no permiten cambios.'
+          }
+        />
+      )}
+
       <section className="panel" style={{ padding: '20px', marginBottom: '20px' }}>
         <div className="form-grid" style={{ gridTemplateColumns: '1fr 2fr', gap: '20px' }}>
           <div>
@@ -261,10 +274,12 @@ export default function ControlesPage() {
                       </td>
                       <td style={{ paddingTop: '15px', textAlign: 'center' }}>
                         <div style={{ display: 'flex', justifyContent: 'center', gap: '4px' }}>
-                          <Tooltip title="Editar control e indicador">
-                            <IconButton size="small" color="primary" onClick={() => handleStartEdit(r)}>
-                              <Edit fontSize="small" />
-                            </IconButton>
+                          <Tooltip title={elaboracionSoloLectura ? 'Solo lectura' : 'Editar control e indicador'}>
+                            <span>
+                              <IconButton size="small" color="primary" disabled={elaboracionSoloLectura} onClick={() => handleStartEdit(r)}>
+                                <Edit fontSize="small" />
+                              </IconButton>
+                            </span>
                           </Tooltip>
                         </div>
                       </td>

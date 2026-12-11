@@ -155,24 +155,30 @@ Route::middleware(['auth:sanctum', \App\Http\Middleware\CheckSystemAvailability:
 
     Route::apiResource('unidades-medida', UnidadMedidaController::class);
     Route::apiResource('unidades-responsables', UnidadResponsableController::class);
-    Route::apiResource('actividades-sustantivas', ActividadSustantivaController::class);
-    Route::post('riesgos/seguimiento-mensual', [\App\Http\Controllers\Api\SeguimientoRiesgoController::class, 'seguimientoMensual']);
-    Route::post('riesgos/evaluacion-trimestral', [\App\Http\Controllers\Api\SeguimientoRiesgoController::class, 'evaluacionTrimestral']);
-    Route::post('riesgos/batch-validate', [RiesgoController::class, 'batchValidate']);
-    Route::post('riesgos/batch-unvalidate', [RiesgoController::class, 'batchUnvalidate']);
-    Route::apiResource('riesgos', RiesgoController::class);
-    Route::put('riesgos/{riesgo}/controles/{control}/validar', [RiesgoController::class, 'validarControl']);
-    Route::post('riesgos-institucionales/calcular-ponderaciones', [\App\Http\Controllers\Api\RiesgoInstitucionalController::class, 'calcularPonderaciones']);
+    Route::middleware(\App\Http\Middleware\CheckEtapaActiva::class . ':seguimiento')->group(function () {
+        Route::post('riesgos/seguimiento-mensual', [\App\Http\Controllers\Api\SeguimientoRiesgoController::class, 'seguimientoMensual']);
+        Route::post('riesgos/evaluacion-trimestral', [\App\Http\Controllers\Api\SeguimientoRiesgoController::class, 'evaluacionTrimestral']);
+        Route::post('seguimiento-trimestral', [\App\Http\Controllers\SeguimientoTrimestralController::class, 'store']);
+        Route::put('seguimiento-trimestral/{id}/validar', [\App\Http\Controllers\SeguimientoTrimestralController::class, 'validar']);
+        Route::put('seguimiento-trimestral/{id}/unvalidate', [\App\Http\Controllers\SeguimientoTrimestralController::class, 'unvalidate']);
+    });
+
+    Route::middleware(\App\Http\Middleware\CheckEtapaActiva::class . ':elaboracion')->group(function () {
+        Route::apiResource('actividades-sustantivas', ActividadSustantivaController::class);
+        Route::post('riesgos/batch-validate', [RiesgoController::class, 'batchValidate']);
+        Route::post('riesgos/batch-unvalidate', [RiesgoController::class, 'batchUnvalidate']);
+        Route::apiResource('riesgos', RiesgoController::class);
+        Route::put('riesgos/{riesgo}/controles/{control}/validar', [RiesgoController::class, 'validarControl']);
+        Route::post('riesgos-institucionales/calcular-ponderaciones', [\App\Http\Controllers\Api\RiesgoInstitucionalController::class, 'calcularPonderaciones']);
+        Route::post('riesgos-institucionales/assign-fuente', [\App\Http\Controllers\Api\RiesgoInstitucionalController::class, 'assignFuente']);
+        Route::apiResource('riesgos-institucionales', \App\Http\Controllers\Api\RiesgoInstitucionalController::class);
+        Route::put('factor-peso/{id}', [\App\Http\Controllers\Api\FactorPesoController::class, 'update']);
+        Route::post('factor-peso/recalcular', [\App\Http\Controllers\Api\FactorPesoController::class, 'recalcularPuntajes']);
+    });
+
     Route::get('riesgos-institucionales/memoria-calculo', [\App\Http\Controllers\Api\RiesgoInstitucionalController::class, 'memoriaCalculo']);
-    Route::post('riesgos-institucionales/assign-fuente', [\App\Http\Controllers\Api\RiesgoInstitucionalController::class, 'assignFuente']);
-    Route::apiResource('riesgos-institucionales', \App\Http\Controllers\Api\RiesgoInstitucionalController::class);
     Route::get('factor-peso', [\App\Http\Controllers\Api\FactorPesoController::class, 'index']);
-    Route::put('factor-peso/{id}', [\App\Http\Controllers\Api\FactorPesoController::class, 'update']);
-    Route::post('factor-peso/recalcular', [\App\Http\Controllers\Api\FactorPesoController::class, 'recalcularPuntajes']);
     Route::post('/settings', [\App\Http\Controllers\Api\SettingController::class, 'store']);
-    Route::post('seguimiento-trimestral', [\App\Http\Controllers\SeguimientoTrimestralController::class, 'store']);
-    Route::put('seguimiento-trimestral/{id}/validar', [\App\Http\Controllers\SeguimientoTrimestralController::class, 'validar']);
-    Route::put('seguimiento-trimestral/{id}/unvalidate', [\App\Http\Controllers\SeguimientoTrimestralController::class, 'unvalidate']);
 
     // Configuración Trimestres
     Route::get('/configuracion-trimestres/{ur_id}/{ejercicio_id}', [\App\Http\Controllers\ConfiguracionTrimestreController::class, 'getByUR']);

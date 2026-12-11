@@ -33,13 +33,9 @@ class SettingController extends Controller
 
     public function index(Request $request)
     {
-        $this->ensureSettingsTableExists();
-
         $settings = [];
         try {
-            if (Schema::hasTable('settings')) {
-                $settings = Setting::pluck('value', 'key')->toArray();
-            }
+            $settings = Setting::pluck('value', 'key')->toArray();
         } catch (\Throwable $e) {
             Log::warning('Error al obtener settings: ' . $e->getMessage());
             $settings = [];
@@ -48,6 +44,11 @@ class SettingController extends Controller
         // Si no existe la clave sistema_habilitado, por defecto se encuentra habilitado ('1')
         if (!isset($settings['sistema_habilitado'])) {
             $settings['sistema_habilitado'] = '1';
+        }
+
+        // Si no existe la clave etapa_activa, por defecto es 'elaboracion'
+        if (!isset($settings['etapa_activa'])) {
+            $settings['etapa_activa'] = 'elaboracion';
         }
 
         // Determinar si el usuario autenticado tiene permisos de Administrador
@@ -119,8 +120,6 @@ class SettingController extends Controller
 
     public function store(Request $request)
     {
-        $this->ensureSettingsTableExists();
-
         try {
             $data = $request->all();
             

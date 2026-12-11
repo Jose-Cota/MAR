@@ -1,6 +1,8 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import axios from '../../utils/axios';
 import useGlobalStore from '../../stores/useGlobalStore';
+import useEtapaActiva from '../../hooks/useEtapaActiva';
+import EtapaReadOnlyBanner from '../../components/EtapaReadOnlyBanner';
 import Iconify from '../../components/Iconify';
 import {
   Dialog,
@@ -17,6 +19,7 @@ import {
 
 export default function FactorPesoPage() {
   const globalEjercicio = useGlobalStore((s) => s.ejercicio);
+  const { sistemaHabilitado, elaboracionSoloLectura } = useEtapaActiva();
   const [ejercicio, setEjercicio] = useState(globalEjercicio || 2026);
   const [factores, setFactores] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -137,14 +140,25 @@ export default function FactorPesoPage() {
           <button
             type="button"
             className="btn ghost"
+            disabled={elaboracionSoloLectura}
             onClick={() => setRecalcDialogOpen(true)}
-            style={{ display: 'flex', alignItems: 'center', gap: 6 }}
+            style={{ display: 'flex', alignItems: 'center', gap: 6, opacity: elaboracionSoloLectura ? 0.55 : 1, cursor: elaboracionSoloLectura ? 'not-allowed' : 'pointer' }}
           >
             <Iconify icon="ph:arrows-clockwise" width={18} height={18} />
             <span>Recalcular Puntajes</span>
           </button>
         </div>
       </div>
+
+      {elaboracionSoloLectura && (
+        <EtapaReadOnlyBanner
+          mensaje={
+            !sistemaHabilitado
+              ? 'Modo solo lectura: el sistema está deshabilitado.'
+              : 'Modo solo lectura: la etapa activa del sistema es Seguimiento. Los módulos de elaboración no permiten cambios.'
+          }
+        />
+      )}
 
       {/* Tarjetas informativas / KPIs */}
       <div className="kpis" style={{ gridTemplateColumns: 'repeat(3, 1fr)' }}>
@@ -280,21 +294,26 @@ export default function FactorPesoPage() {
                       />
                     </td>
                     <td style={{ textAlign: 'center' }}>
-                      <Tooltip title="Modificar Factor de Peso">
-                        <button
-                          type="button"
-                          className="icon-btn"
-                          onClick={() => handleOpenEdit(item)}
-                          style={{
-                            padding: '6px 12px',
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: 4
-                          }}
-                        >
-                          <Iconify icon="ph:pencil-simple" width={16} height={16} />
-                          <span>Editar</span>
-                        </button>
+                      <Tooltip title={elaboracionSoloLectura ? 'Solo lectura' : 'Modificar Factor de Peso'}>
+                        <span>
+                          <button
+                            type="button"
+                            className="icon-btn"
+                            disabled={elaboracionSoloLectura}
+                            onClick={() => handleOpenEdit(item)}
+                            style={{
+                              padding: '6px 12px',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: 4,
+                              opacity: elaboracionSoloLectura ? 0.45 : 1,
+                              cursor: elaboracionSoloLectura ? 'not-allowed' : 'pointer',
+                            }}
+                          >
+                            <Iconify icon="ph:pencil-simple" width={16} height={16} />
+                            <span>Editar</span>
+                          </button>
+                        </span>
                       </Tooltip>
                     </td>
                   </tr>

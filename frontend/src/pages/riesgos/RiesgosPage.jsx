@@ -4,6 +4,8 @@ import { FiChevronDown, FiChevronUp } from 'react-icons/fi';
 import axios from '../../utils/axios';
 import useGlobalStore from '../../stores/useGlobalStore';
 import useAuth from '../../hooks/useAuth';
+import useEtapaActiva from '../../hooks/useEtapaActiva';
+import EtapaReadOnlyBanner from '../../components/EtapaReadOnlyBanner';
 import { Edit, Delete, Visibility } from '@mui/icons-material';
 import { IconButton, Tooltip, Popover, Snackbar, Alert } from '@mui/material';
 import Iconify from '../../components/Iconify';
@@ -374,8 +376,9 @@ export default function RiesgosPage() {
     (!search || (r.riesgo + ' ' + (r.objetivo || '') + ' ' + (r.local_id || '')).toLowerCase().includes(search.toLowerCase()))
   );
 
-  const canCapture = true; // simplify: all users can capture
-  const canValidate = user?.role === 'Administrador';
+  const { sistemaHabilitado, elaboracionSoloLectura } = useEtapaActiva();
+  const canCapture = !elaboracionSoloLectura;
+  const canValidate = !elaboracionSoloLectura && user?.role === 'Administrador';
   const canAdmin = user?.role === 'Administrador';
 
   return (
@@ -391,6 +394,16 @@ export default function RiesgosPage() {
           )}
         </div>
       </div>
+
+      {elaboracionSoloLectura && (
+        <EtapaReadOnlyBanner
+          mensaje={
+            !sistemaHabilitado
+              ? 'Modo solo lectura: el sistema está deshabilitado.'
+              : 'Modo solo lectura: la etapa activa del sistema es Seguimiento. Los módulos de elaboración no permiten cambios.'
+          }
+        />
+      )}
 
       <section className="panel" style={{ padding: '20px', marginBottom: '20px' }}>
         <div className="form-grid" style={{ gridTemplateColumns: '1fr 2fr', gap: '20px' }}>
@@ -510,16 +523,20 @@ export default function RiesgosPage() {
                           <td style={{ textAlign: 'center', verticalAlign: 'middle' }}>{r.status}</td>
                           <td style={{ width: '120px', verticalAlign: 'middle', textAlign: 'center' }}>
                             <div style={{ display: 'flex', justifyContent: 'center', gap: '4px' }}>
-                              <Tooltip title="Editar">
-                                <IconButton size="small" color="primary" onClick={() => openEditor(r)}>
-                                  <Edit fontSize="small" />
-                                </IconButton>
+                              <Tooltip title={elaboracionSoloLectura ? 'Solo lectura' : 'Editar'}>
+                                <span>
+                                  <IconButton size="small" color="primary" disabled={elaboracionSoloLectura} onClick={() => openEditor(r)}>
+                                    <Edit fontSize="small" />
+                                  </IconButton>
+                                </span>
                               </Tooltip>
 
-                              <Tooltip title="Eliminar">
-                                <IconButton size="small" color="error" onClick={(e) => { e.stopPropagation(); confirmDelete(r); }}>
-                                  <Delete fontSize="small" />
-                                </IconButton>
+                              <Tooltip title={elaboracionSoloLectura ? 'Solo lectura' : 'Eliminar'}>
+                                <span>
+                                  <IconButton size="small" color="error" disabled={elaboracionSoloLectura} onClick={(e) => { e.stopPropagation(); confirmDelete(r); }}>
+                                    <Delete fontSize="small" />
+                                  </IconButton>
+                                </span>
                               </Tooltip>
                             </div>
                           </td>

@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react';
 import axios from '../../utils/axios';
 import useGlobalStore from '../../stores/useGlobalStore';
 import useAuth from '../../hooks/useAuth';
+import useEtapaActiva from '../../hooks/useEtapaActiva';
+import EtapaReadOnlyBanner from '../../components/EtapaReadOnlyBanner';
 import SeguimientoTrimestralModal from './SeguimientoTrimestralModal';
 import EditIcon from '@mui/icons-material/Edit';
 import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline';
@@ -45,13 +47,22 @@ export default function SeguimientoPage() {
   const [initialModalData, setInitialModalData] = useState(null);
 
   const ejercicio = useGlobalStore((s) => s.ejercicio);
-  const user = useAuth().user;
-  
+  const { user, hasRole: authHasRole } = useAuth();
+  const { sistemaHabilitado, seguimientoSoloLectura } = useEtapaActiva();
+
   const hasRole = (role) => {
     if (!user) return false;
-    if (user.role === 'Administrador') return true;
-    return user.role === role;
+    if (authHasRole('Administrador') || authHasRole('Super Administrador')) return true;
+    return authHasRole(role);
   };
+
+  const puedeCapturarSeguimiento =
+    !seguimientoSoloLectura &&
+    (hasRole('Capturador') || hasRole('Capturista') || hasRole('Validador'));
+
+  const puedeValidarSeguimiento =
+    !seguimientoSoloLectura &&
+    hasRole('Validador');
 
   useEffect(() => {
     axios.get('/unidades-responsables').then(res => {
@@ -119,6 +130,7 @@ export default function SeguimientoPage() {
   };
 
   const openEvaluacionModal = (r, q, existingData) => {
+    if (seguimientoSoloLectura) return;
     setActiveRiesgo(r);
     setActiveQuarter(q);
     setInitialModalData(existingData);
@@ -126,6 +138,7 @@ export default function SeguimientoPage() {
   };
 
   const handleSaveEvaluacion = async (data) => {
+    if (seguimientoSoloLectura) return;
     const key = `${activeRiesgo.id}_${data.trimestre}`;
     setModalOpen(false);
 
@@ -175,6 +188,7 @@ export default function SeguimientoPage() {
   };
 
   const handleValidarTrimestre = async (r, q, evalData) => {
+    if (seguimientoSoloLectura || !puedeValidarSeguimiento) return;
     if (!evalData || !evalData.id) {
       setAlertData({ open: true, title: 'Captura incompleta', message: 'Debes capturar datos primero antes de poder validar.', type: 'warning' });
       return;
@@ -215,6 +229,7 @@ export default function SeguimientoPage() {
   };
 
   const handleUnvalidarTrimestre = (r, q, evalData) => {
+    if (seguimientoSoloLectura) return;
     if (!evalData || !evalData.id) return;
     setUnvalidateConfirmData({ r, q, stId: evalData.id });
   };
@@ -274,6 +289,16 @@ export default function SeguimientoPage() {
         </div>
       </div>
 
+      {seguimientoSoloLectura && (
+        <EtapaReadOnlyBanner
+          mensaje={
+            !sistemaHabilitado
+              ? 'Modo solo lectura: el sistema está deshabilitado.'
+              : 'Modo solo lectura: la etapa activa del sistema es Elaboración. La captura y validación de seguimiento están deshabilitadas.'
+          }
+        />
+      )}
+
       {Number(ejercicio) === 2026 && (
         <div style={{
           padding: '16px 20px', 
@@ -323,11 +348,11 @@ export default function SeguimientoPage() {
                 const mesesSubset = MESES.slice((trimestre - 1) * 3, trimestre * 3);
                 const evalData = evaluaciones[`${r.id}_${trimestre}`] || null;
                 const isValidado = evalData?.estatus === 'Validado';
-                const isAbierto = trimestresConfig[`t${trimestre}_abierto`] && !isValidado;
-                
-                // Forzamos temporalmente a true para que cualquier rol pueda verlos y probar
-                const canEdit = true;
-                const canValidate = true;
+                const trimestreAbierto = trimestresConfig[`t${trimestre}_abierto`];
+                const isAbierto = !seguimientoSoloLectura && trimestreAbierto && !isValidado;
+
+                const canEdit = puedeCapturarSeguimiento;
+                const canValidate = puedeValidarSeguimiento;
 
                 return (
                   <div key={trimestre} style={{ position: 'relative', flex: 1, minWidth: '220px', border: `1px solid ${isValidado ? '#86efac' : '#cbd5e1'}`, padding: '16px 10px 12px 10px', borderRadius: '6px', margin: 0, backgroundColor: isValidado ? '#f0fdf4' : '#f8fafc', marginTop: '12px' }}>
@@ -350,13 +375,13 @@ export default function SeguimientoPage() {
                         <button
                           title="Validar"
                           onClick={() => handleValidarTrimestre(r, trimestre, evalData)}
-                          disabled={!trimestresConfig[`t${trimestre}_abierto`]}
-                          style={{ background: 'none', border: 'none', cursor: trimestresConfig[`t${trimestre}_abierto`] ? 'pointer' : 'not-allowed', color: trimestresConfig[`t${trimestre}_abierto`] ? '#10b981' : '#94a3b8', padding: 0, margin: 0, display: 'flex' }}
+                          disabled={!isAbierto}
+                          style={{ background: 'none', border: 'none', cursor: isAbierto ? 'pointer' : 'not-allowed', color: isAbierto ? '#10b981' : '#94a3b8', padding: 0, margin: 0, display: 'flex' }}
                         >
                           <CheckCircleOutlineIcon fontSize="small" style={{ fontSize: '1.1rem' }} />
                         </button>
                       )}
-                      {isValidado && (hasRole('Administrador') || hasRole('Super Administrador')) && (
+                      {!seguimientoSoloLectura && isValidado && (hasRole('Administrador') || hasRole('Super Administrador')) && (
                         <button
                           title="Des-validar (Regresar a captura)"
                           onClick={() => handleUnvalidarTrimestre(r, trimestre, evalData)}

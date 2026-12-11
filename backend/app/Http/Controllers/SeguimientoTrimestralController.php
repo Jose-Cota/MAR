@@ -32,6 +32,14 @@ class SeguimientoTrimestralController extends Controller
 
     public function validar(Request $request, $id)
     {
+        $user = $request->user();
+        if (!$user || !$user->hasAnyRole(['Validador', 'Administrador', 'Super Administrador'])) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Solo el rol Validador o Administrador puede validar el seguimiento.',
+            ], 403);
+        }
+
         $seg = SeguimientoTrimestral::findOrFail($id);
         $seg->estatus = 'Validado';
         $seg->save();
@@ -40,6 +48,14 @@ class SeguimientoTrimestralController extends Controller
 
     public function unvalidate(Request $request, $id)
     {
+        $user = $request->user();
+        if (!$user || !$user->hasAnyRole(['Administrador', 'Super Administrador'])) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Solo el rol Administrador puede regresar el seguimiento a captura.',
+            ], 403);
+        }
+
         $seg = SeguimientoTrimestral::findOrFail($id);
         $seg->estatus = 'Captura';
         $seg->save();

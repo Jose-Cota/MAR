@@ -6,6 +6,8 @@ import HelpOutlineIcon from '@mui/icons-material/HelpOutline';
 import WarningAmberIcon from '@mui/icons-material/WarningAmber';
 import AdminPanelSettingsOutlinedIcon from '@mui/icons-material/AdminPanelSettingsOutlined';
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
+import EtapasConfigPanel, { ETAPA_ELABORACION, ETAPA_SEGUIMIENTO } from './EtapasConfigPanel';
+import useGlobalStore from '../../stores/useGlobalStore';
 
 function Dialog({ open, type = 'confirm', title, message, onConfirm, onCancel, confirmLabel = 'Confirmar', cancelLabel = 'Cancelar' }) {
   if (!open) return null;
@@ -57,9 +59,11 @@ function Dialog({ open, type = 'confirm', title, message, onConfirm, onCancel, c
 }
 
 export default function ConfiguracionPage() {
+  const fetchGlobalSettings = useGlobalStore((state) => state.fetchSettings);
   const [activeTab, setActiveTab] = useState('acceso');
   const [settings, setSettings] = useState({
     sistema_habilitado: '1',
+    etapa_activa: ETAPA_ELABORACION,
     print_date_type: 'actual', // actual, fija, ninguna
     print_fixed_date: '',
     mail_host: 'smtp.office365.com',
@@ -91,6 +95,7 @@ export default function ConfiguracionPage() {
           ...prev,
           ...res.data.data,
           sistema_habilitado: res.data.data.sistema_habilitado !== undefined ? String(res.data.data.sistema_habilitado) : '1',
+          etapa_activa: res.data.data.etapa_activa === ETAPA_SEGUIMIENTO ? ETAPA_SEGUIMIENTO : ETAPA_ELABORACION,
           mail_host: res.data.data.mail_host || prev.mail_host,
           mail_port: res.data.data.mail_port || prev.mail_port,
           mail_username: res.data.data.mail_username || prev.mail_username,
@@ -113,6 +118,7 @@ export default function ConfiguracionPage() {
     try {
       setSettings(prev => ({ ...prev, sistema_habilitado: newVal }));
       await axios.post('/settings', { sistema_habilitado: newVal });
+      await fetchGlobalSettings();
       showDialog({
         type: 'success',
         title: 'Estado Actualizado',
@@ -153,6 +159,51 @@ export default function ConfiguracionPage() {
     } else {
       persistSystemStatus('1');
     }
+  };
+
+  const persistEtapaActiva = async (nuevaEtapa) => {
+    const etapaAnterior = settings.etapa_activa;
+    const nombreEtapa = nuevaEtapa === ETAPA_SEGUIMIENTO ? 'Seguimiento' : 'Elaboración';
+    setLoading(true);
+    try {
+      setSettings(prev => ({ ...prev, etapa_activa: nuevaEtapa }));
+      await axios.post('/settings', { etapa_activa: nuevaEtapa });
+      await fetchGlobalSettings();
+      showDialog({
+        type: 'success',
+        title: 'Etapa actualizada',
+        message: `La etapa activa del sistema ahora es ${nombreEtapa}.`,
+        onConfirm: closeDialog
+      });
+    } catch (e) {
+      console.error(e);
+      setSettings(prev => ({ ...prev, etapa_activa: etapaAnterior }));
+      showDialog({
+        type: 'error',
+        title: 'Error',
+        message: 'No fue posible guardar la etapa activa en la base de datos.',
+        onConfirm: closeDialog
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSeleccionarEtapa = (nuevaEtapa) => {
+    if (!isSystemEnabled || nuevaEtapa === settings.etapa_activa) return;
+    const nombreEtapa = nuevaEtapa === ETAPA_SEGUIMIENTO ? 'Seguimiento' : 'Elaboración';
+    showDialog({
+      type: 'warning',
+      title: `¿Activar la etapa de ${nombreEtapa}?`,
+      message: `Se cambiará la etapa activa del sistema a ${nombreEtapa} para todos los usuarios. ¿Deseas continuar?`,
+      confirmLabel: 'Sí, cambiar etapa',
+      cancelLabel: 'Cancelar',
+      onConfirm: () => {
+        closeDialog();
+        persistEtapaActiva(nuevaEtapa);
+      },
+      onCancel: closeDialog
+    });
   };
 
   const handleChange = (e) => {
@@ -254,8 +305,8 @@ export default function ConfiguracionPage() {
 
       <div className="card" style={{ padding: '24px' }}>
         {activeTab === 'acceso' && (
-          <div style={{ maxWidth: '680px' }}>
-            <fieldset style={{ border: '1px solid #e2e8f0', borderRadius: '12px', padding: '24px', background: '#ffffff', boxShadow: '0 2px 8px rgba(0,0,0,0.02)' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(380px, 1fr))', gap: '24px', alignItems: 'stretch' }}>
+            <fieldset style={{ border: '1px solid #e2e8f0', borderRadius: '12px', padding: '24px', background: '#ffffff', boxShadow: '0 2px 8px rgba(0,0,0,0.02)', height: '100%', boxSizing: 'border-box', margin: 0 }}>
               <legend style={{ fontWeight: 'bold', color: '#1F4E79', padding: '0 10px', fontSize: '1.05rem', display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <AdminPanelSettingsOutlinedIcon sx={{ fontSize: 22, color: '#1F4E79' }} />
                 Acceso al Sistema
@@ -388,6 +439,13 @@ export default function ConfiguracionPage() {
 
 
             </fieldset>
+
+            <EtapasConfigPanel
+              etapaActiva={settings.etapa_activa}
+              guardando={loading}
+              deshabilitado={!isSystemEnabled}
+              onSeleccionar={handleSeleccionarEtapa}
+            />
           </div>
         )}
         {activeTab === 'impresion' && (

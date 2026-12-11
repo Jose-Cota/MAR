@@ -2,12 +2,15 @@ import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import axios from '../../utils/axios';
 import useGlobalStore from '../../stores/useGlobalStore';
+import useEtapaActiva from '../../hooks/useEtapaActiva';
+import EtapaReadOnlyBanner from '../../components/EtapaReadOnlyBanner';
 
 export default function RiesgoEditorPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const isNew = !id;
   const { ejercicio } = useGlobalStore();
+  const { sistemaHabilitado, elaboracionSoloLectura } = useEtapaActiva();
 
   const [formData, setFormData] = useState({
     area_id: '',
@@ -81,7 +84,18 @@ export default function RiesgoEditorPage() {
         <button className="btn" onClick={() => navigate('/riesgos')}>Volver</button>
       </div>
 
-      <form onSubmit={handleSubmit}>
+      {elaboracionSoloLectura && (
+        <EtapaReadOnlyBanner
+          mensaje={
+            !sistemaHabilitado
+              ? 'Modo solo lectura: el sistema está deshabilitado.'
+              : 'Modo solo lectura: la etapa activa del sistema es Seguimiento. No es posible crear ni editar riesgos.'
+          }
+        />
+      )}
+
+      <form onSubmit={(e) => { if (elaboracionSoloLectura) { e.preventDefault(); return; } handleSubmit(e); }}>
+        <fieldset disabled={elaboracionSoloLectura} style={{ border: 'none', padding: 0, margin: 0 }}>
         <section className="panel">
           <h2>Identificación y alineación</h2>
           <div className="form-grid">
@@ -129,9 +143,10 @@ export default function RiesgoEditorPage() {
 
         <section className="panel">
           <div className="actions">
-            <button className="btn primary" type="submit">Guardar cambios</button>
+            <button className="btn primary" type="submit" disabled={elaboracionSoloLectura}>Guardar cambios</button>
           </div>
         </section>
+        </fieldset>
       </form>
     </>
   );

@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import axios from '../../utils/axios';
 import useGlobalStore from '../../stores/useGlobalStore';
 import useAuth from '../../hooks/useAuth';
+import useEtapaActiva from '../../hooks/useEtapaActiva';
+import EtapaReadOnlyBanner from '../../components/EtapaReadOnlyBanner';
 
 const cuadrante = (p, i) => {
   p = Number(p); i = Number(i);
@@ -14,6 +16,7 @@ const cuadrante = (p, i) => {
 
 export default function ConsolidacionPage() {
   const { hasRole } = useAuth();
+  const { sistemaHabilitado, elaboracionSoloLectura } = useEtapaActiva();
   const [riesgosBase, setRiesgosBase] = useState([]);
   const [riesgosInstitucionales, setRiesgosInstitucionales] = useState([]);
   const [areas, setAreas] = useState([]);
@@ -227,6 +230,16 @@ export default function ConsolidacionPage() {
         </p>
       </div>
 
+      {elaboracionSoloLectura && (
+        <EtapaReadOnlyBanner
+          mensaje={
+            !sistemaHabilitado
+              ? 'Modo solo lectura: el sistema está deshabilitado.'
+              : 'Modo solo lectura: la etapa activa del sistema es Seguimiento. Los módulos de elaboración no permiten cambios.'
+          }
+        />
+      )}
+
       {/* Toolbar / Filtros */}
       <div style={{
         display: 'flex',
@@ -376,7 +389,7 @@ export default function ConsolidacionPage() {
                       <td style={{ padding: '10px 14px' }}>
                         <select
                           value={r.assigned_ri_id || ''}
-                          disabled={savingMapping[r.id]}
+                          disabled={elaboracionSoloLectura || savingMapping[r.id]}
                           onChange={(e) => handleAssignRI(r.id, e.target.value)}
                           style={{
                             width: '100%',
